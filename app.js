@@ -1,8 +1,9 @@
 /*
- * AI 비서실 대시보드 (GitHub Pages 정적 웹)
+ * AI 비서실 대시보드 (GitHub Pages 정적 웹) — 4자 체제
+ *   맑은철(사용자) · 레오 · 오레오 · 메타 뮤즈
  * - Google Identity Services 로그인 → 세션 토큰은 sessionStorage 에만 보관
- * - 비서실 지시: 1회 질문, 25초 폴링, 화면 표시 즉시 ack
- * - 에이전트 채팅방: 28초 폴링, 1회 질문 / 자동 회의(4·6·8턴)
+ * - 비서실 지시: 대상(메타 뮤즈/레오/오레오) 1회 질문, 25초 폴링, 화면 표시 즉시 ack
+ * - 에이전트 채팅방: 28초 폴링, 1회 질문(대상 선택) / 자동 회의(4·6·8턴, muse→leo→ohleo 순환)
  * - '정리·되돌리기'는 화면 상태만 바꾼다 (서버 삭제 없음)
  */
 (function () {
@@ -12,20 +13,33 @@
   var KEYS = {
     session: "ai_office_session",
     turns: "ai_office_meeting_turns",
+    singleTarget: "ai_office_single_target",
     officeIds: "ai_office_office_ids",
     chatIds: "ai_office_chat_ids",
   };
-  var SOURCE = {
-    web: { label: "메타 뮤즈", klass: "muse", short: "뮤" },
-    "agent-room": { label: "메타 뮤즈", klass: "muse", short: "뮤" },
-    pickle: { label: "피클AI", klass: "pickle", short: "피" },
+
+  // 화자 3명 + 사용자. 레거시 source(pickle/agent-room/web)는 같은 화자로 본다.
+  var SPEAKERS = {
+    muse: { label: "메타 뮤즈", klass: "muse", short: "뮤" },
+    leo: { label: "레오", klass: "leo", short: "레" },
+    ohleo: { label: "오레오", klass: "ohleo", short: "오" },
   };
+  var SOURCE = {
+    muse: SPEAKERS.muse,
+    leo: SPEAKERS.leo,
+    ohleo: SPEAKERS.ohleo,
+    pickle: SPEAKERS.leo,
+    "agent-room": SPEAKERS.muse,
+    web: SPEAKERS.muse,
+  };
+  var TARGETS = ["muse", "leo", "ohleo"];
   var PLACEHOLDER = /REPLACE_WITH|YOUR_/;
 
   var state = {
     session: null,
     tab: "office",
-    officeTarget: "web",
+    officeTarget: "leo",
+    singleTarget: "leo",
     mode: "single",
     turns: 4,
     items: new Map(),
@@ -83,6 +97,13 @@
   var toastTimer = null;
   function showToast(message) {
     var node = $("toast");
+    // 입력창이 길어졌으므로(1회 질문 대상 줄) 실제 입력창 높이만큼 토스트를 올린다.
+    var composer = document.querySelector(".composer");
+    var lift = 32;
+    if (composer && !composer.closest("[hidden]") && state.tab === "chat") {
+      lift = composer.offsetHeight + 16;
+    }
+    node.style.bottom = "calc(" + lift + "px + var(--safe-bottom))";
     node.textContent = message;
     node.hidden = false;
     if (toastTimer) clearTimeout(toastTimer);
@@ -356,8 +377,8 @@
     items.forEach(function (item) {
       var card = el("article", "card order-card");
       var top = el("div", "order-top");
-      var who = SOURCE[item.source] || SOURCE.web;
-      top.appendChild(el("span", "target-chip " + (item.source === "pickle" ? "pickle" : "web"), who.label));
+      var who = SOURCE[item.source] || SPEAKERS.leo;
+      top.appendChild(el("span", "target-chip " + who.klass, who.label));
       top.appendChild(el("span", "order-time", fmtTime(item.created_at)));
       card.appendChild(top);
 
@@ -409,7 +430,7 @@
   }
 
   function speakerMessage(item) {
-    var who = SOURCE[item.source] || SOURCE["agent-room"];
+    var who = SOURCE[item.source] || SPEAKERS.leo;
     var wrap = el("div", "msg " + who.klass);
     wrap.appendChild(avatar(who.klass, who.short));
     var body = el("div", "msg-body");
@@ -424,7 +445,7 @@
   }
 
   function typingMessage(item) {
-    var who = SOURCE[item.source] || SOURCE["agent-room"];
+    var who = SOURCE[item.source] || SPEAKERS.leo;
     var wrap = el("div", "msg " + who.klass);
     wrap.appendChild(avatar(who.klass, who.short));
     var body = el("div", "msg-body");
@@ -441,8 +462,9 @@
     return wrap;
   }
 
+  // 2턴 이후 중계 배지: 지금 턴을 받는 화자(이 항목의 source)에게 전달 중
   function relayBadge(item) {
-    var who = SOURCE[item.source] || SOURCE["agent-room"];
+    var who = SOURCE[item.source] || SPEAKERS.leo;
     var turn = item.turn_index || 1;
     var max = item.max_turns || 1;
     return el("div", "relay-badge", "🤝 회의의 " + turn + "/" + max + " · " + who.label + "에게 전달 중");
@@ -505,18 +527,27 @@
   // ------------------------------------------------------------ 입력/전송
   function syncModeUI() {
     var meeting = state.mode === "meeting";
+    var target = SPEAKERS[state.singleTarget] || SPEAKERS.leo;
     $("turnPills").hidden = !meeting;
-    $("chatInput").placeholder = meeting ? "회의 주제와 첫 지시를 적어 주세요" : "피클AI에게 한 번 묻기";
+    $("singleRow").hidden = meeting;
+    $("chatInput").placeholder = meeting ? "회의 주제를 적어 주세요" : target.label + "에게 한 번 묻기";
     $("composerHint").textContent = meeting
-      ? "메타 뮤즈가 시작해 피클AI와 " + state.turns + "턴 회의해요. 마지막 턴 답변이 오면 끝납니다."
-      : "한 번 묻고 답을 받아요. 답은 피클AI가 합니다.";
+      ? "메타 뮤즈가 시작해 레오·오레오와 " + state.turns + "턴 순환 회의해요. 마지막 턴 답변이 오면 끝납니다."
+      : "한 번 묻고 답을 받아요. 지금은 " + target.label + "가 답합니다.";
     Array.prototype.forEach.call($("modeToggle").querySelectorAll("button"), function (button) {
       button.setAttribute("aria-pressed", String(button.getAttribute("data-mode") === state.mode));
     });
     Array.prototype.forEach.call($("turnPills").querySelectorAll("button"), function (button) {
       button.setAttribute("aria-pressed", String(Number(button.getAttribute("data-turns")) === state.turns));
     });
+    syncSingleTarget();
     updateMeetingState(null);
+  }
+
+  function syncSingleTarget() {
+    Array.prototype.forEach.call($("singleTarget").querySelectorAll("button"), function (button) {
+      button.setAttribute("aria-pressed", String(button.getAttribute("data-target") === state.singleTarget));
+    });
   }
 
   function autoGrow(textarea) {
@@ -536,7 +567,7 @@
       method: "POST",
       body: {
         message: message,
-        source: meeting ? "web" : "pickle",
+        source: meeting ? "muse" : state.singleTarget,
         meeting_turns: meeting ? state.turns : 1,
       },
     })
@@ -611,6 +642,18 @@
         Array.prototype.forEach.call(document.querySelectorAll("#officeTarget button"), function (other) {
           other.setAttribute("aria-pressed", String(other === button));
         });
+      });
+    });
+
+    Array.prototype.forEach.call($("singleTarget").querySelectorAll("button"), function (button) {
+      button.addEventListener("click", function () {
+        state.singleTarget = button.getAttribute("data-target");
+        try {
+          sessionStorage.setItem(KEYS.singleTarget, state.singleTarget);
+        } catch (err) {
+          /* 무시 */
+        }
+        syncModeUI();
       });
     });
 
@@ -692,11 +735,12 @@
       return new Date(now + seconds * 1000).toISOString();
     };
     var meetingId = "preview-meeting";
+    var topic = "지구과학 교재 홍보 문구";
     var rows = [
       {
         id: "pv1",
-        message: "[자동 회의 1/4] 주제: 지구과학 교재 홍보 문구\n\n지구과학 교재 홍보 문구를 만들어줘",
-        source: "agent-room",
+        message: "[자동 회의 1/4] 주제: " + topic + "\n\n지구과학 교재 홍보 문구를 만들어줘",
+        source: "muse",
         status: "done",
         reply:
           "타깃을 영재학교 준비생 학부모로 좁히고, 첫 문장에 '2022 개정 교육과정 반영'을 세우는 안을 제안합니다. 문구는 세 줄로 나눠 보여주세요.",
@@ -704,52 +748,54 @@
         replied_at: iso(-840),
         acked: true,
         meeting_id: meetingId,
-        topic: "지구과학 교재 홍보 문구",
+        topic: topic,
         turn_index: 1,
         max_turns: 4,
         turns_left: 3,
       },
       {
         id: "pv2",
-        message: "[자동 회의 2/4] 지구과학 교재 홍보 문구",
-        source: "pickle",
+        message: "[자동 회의 2/4] " + topic,
+        source: "leo",
         status: "done",
-        reply: "문구보다 실사용 후기를 먼저 붙이는 편이 전환에 낫습니다. 상세페이지 3줄 카피부터 확정하죠.",
+        reply:
+          "문구보다 실사용 후기를 먼저 붙이는 편이 전환에 낫습니다. 상세페이지 3줄 카피부터 확정하고, 교재 문의 전화는 제가 받아 둘게요.",
         created_at: iso(-780),
         replied_at: iso(-700),
         acked: true,
         meeting_id: meetingId,
-        topic: "지구과학 교재 홍보 문구",
+        topic: topic,
         turn_index: 2,
         max_turns: 4,
         turns_left: 2,
       },
       {
         id: "pv3",
-        message: "[자동 회의 3/4] 지구과학 교재 홍보 문구",
-        source: "agent-room",
+        message: "[자동 회의 3/4] " + topic,
+        source: "ohleo",
         status: "done",
-        reply: "그럼 첫 줄은 '개정 교육과정 그대로, 영재학교 지구과학'으로 잡고, 둘째 줄에 목차를 넣겠습니다.",
+        reply:
+          "'영재학교 지구과학' 키워드는 주간 검색량이 올라오는 중입니다. 이번 주 브리핑에 반응 추이를 넣고, 학습 자료 링크도 함께 걸어 두겠습니다.",
         created_at: iso(-660),
         replied_at: iso(-600),
         acked: true,
         meeting_id: meetingId,
-        topic: "지구과학 교재 홍보 문구",
+        topic: topic,
         turn_index: 3,
         max_turns: 4,
         turns_left: 1,
       },
       {
         id: "pv4",
-        message: "[자동 회의 4/4] 지구과학 교재 홍보 문구",
-        source: "pickle",
+        message: "[자동 회의 4/4] " + topic,
+        source: "muse",
         status: "pending",
         reply: null,
         created_at: iso(-120),
         replied_at: null,
         acked: false,
         meeting_id: meetingId,
-        topic: "지구과학 교재 홍보 문구",
+        topic: topic,
         turn_index: 4,
         max_turns: 4,
         turns_left: 0,
@@ -757,7 +803,7 @@
       {
         id: "pv5",
         message: "오늘 오후 일정 요약해줘",
-        source: "pickle",
+        source: "leo",
         status: "done",
         reply: "4시 20분 경기 합격자반이 있습니다. 3시 50분에 출발하면 여유 있습니다.",
         created_at: iso(-300),
@@ -772,7 +818,7 @@
       {
         id: "pv6",
         message: "내일 아침 브리핑에 지구과학 교재 진행 상황 넣어줘",
-        source: "web",
+        source: "ohleo",
         status: "done",
         reply: "내일 7시 브리핑에 '교재 v3 최종 검수' 항목으로 넣어 두겠습니다.",
         created_at: iso(-5000),
@@ -808,6 +854,8 @@
     state.chatIds = readIds(KEYS.chatIds);
     var savedTurns = Number(sessionStorage.getItem(KEYS.turns));
     state.turns = [4, 6, 8].indexOf(savedTurns) >= 0 ? savedTurns : 4;
+    var savedTarget = sessionStorage.getItem(KEYS.singleTarget);
+    state.singleTarget = TARGETS.indexOf(savedTarget) >= 0 ? savedTarget : "leo";
 
     bindEvents();
     syncModeUI();

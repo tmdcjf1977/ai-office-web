@@ -15,7 +15,7 @@
         <span class="brand-mark" aria-hidden="true">🏛</span>
         <div>
           <h1>AI 비서실</h1>
-          <p>피클AI · 메타 뮤즈 릴레이</p>
+          <p>레오 · 오레오 · 메타 뮤즈 릴레이</p>
         </div>
       </div>
       <div class="appbar-right">
@@ -36,7 +36,7 @@
           <div class="login-mark" aria-hidden="true">🏛</div>
           <h2>AI 비서실</h2>
           <p class="muted">
-            피클AI와 메타 뮤즈가 같은 방에서 일합니다.<br />
+            레오, 오레오, 메타 뮤즈가 같은 방에서 일합니다.<br />
             허용된 Google 계정으로만 들어올 수 있어요.
           </p>
           <div class="google-button" id="googleButton"></div>
@@ -50,8 +50,9 @@
         <div class="card office-form">
           <span class="field-label" id="targetLabel">대상</span>
           <div class="segmented" id="officeTarget" role="group" aria-labelledby="targetLabel">
-            <button type="button" data-target="web" aria-pressed="true">메타 뮤즈</button>
-            <button type="button" data-target="pickle" aria-pressed="false">피클AI</button>
+            <button type="button" data-target="muse" aria-pressed="false">메타 뮤즈</button>
+            <button type="button" data-target="leo" aria-pressed="true">레오</button>
+            <button type="button" data-target="ohleo" aria-pressed="false">오레오</button>
           </div>
           <label class="field-label" for="officeInput">지시 내용</label>
           <textarea id="officeInput" rows="3" maxlength="2000" placeholder="한 번만 전달합니다. 예: 내일 아침 브리핑에 지구과학 교재 진행 상황 넣어줘"></textarea>
@@ -93,11 +94,19 @@
               <button type="button" data-turns="8" aria-pressed="false">8턴</button>
             </div>
           </div>
+          <div class="target-row" id="singleRow">
+            <span class="field-label">질문 대상</span>
+            <div class="segmented small" id="singleTarget" role="group" aria-label="질문 대상">
+              <button type="button" data-target="leo" aria-pressed="true">레오</button>
+              <button type="button" data-target="ohleo" aria-pressed="false">오레오</button>
+              <button type="button" data-target="muse" aria-pressed="false">메타 뮤즈</button>
+            </div>
+          </div>
           <div class="input-row">
-            <textarea id="chatInput" rows="1" maxlength="2000" placeholder="피클AI에게 한 번 묻기"></textarea>
+            <textarea id="chatInput" rows="1" maxlength="2000" placeholder="레오에게 한 번 묻기"></textarea>
             <button type="button" class="primary send" id="chatSend">전송</button>
           </div>
-          <p class="hint" id="composerHint">한 번 묻고 답을 받아요. 답은 피클AI가 합니다.</p>
+          <p class="hint" id="composerHint">한 번 묻고 답을 받아요. 지금은 레오가 답합니다.</p>
         </div>
       </section>
     </main>

@@ -6,10 +6,15 @@
   --line: #e3e5ea;
   --yellow: #fee500;
   --yellow-ink: #1f1a00;
-  --mint: #c9f2e4;
-  --mint-strong: #169b74;
-  --lav: #e6dffc;
-  --lav-strong: #6f57cf;
+  --mint: #10b981;
+  --mint-ink: #04312a;
+  --mint-soft: #d7f6ea;
+  --sky: #3b82f6;
+  --sky-ink: #061a3d;
+  --sky-soft: #dbeafe;
+  --lav: #8b5cf6;
+  --lav-ink: #12032e;
+  --lav-soft: #ede9fe;
   --radius: 16px;
   --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -274,8 +279,9 @@ textarea:focus { outline: 2px solid var(--yellow); outline-offset: 1px; border-c
   font-size: 10.5px;
   font-weight: 800;
 }
-.target-chip.web { background: var(--lav); color: var(--lav-strong); }
-.target-chip.pickle { background: var(--mint); color: var(--mint-strong); }
+.target-chip.muse { background: var(--lav-soft); color: #5b21b6; }
+.target-chip.leo { background: var(--mint-soft); color: #046c4e; }
+.target-chip.ohleo { background: var(--sky-soft); color: #1d4ed8; }
 .order-time { font-size: 10.5px; color: var(--muted); }
 .order-text { margin: 0; font-size: 13.5px; white-space: pre-wrap; word-break: break-word; }
 .status-pill {
@@ -288,7 +294,7 @@ textarea:focus { outline: 2px solid var(--yellow); outline-offset: 1px; border-c
   font-size: 10.5px;
   font-weight: 700;
 }
-.status-pill.done { background: #e8f8f1; color: var(--mint-strong); }
+.status-pill.done { background: var(--mint-soft); color: #046c4e; }
 .reply-box {
   margin-top: 9px;
   padding: 10px 11px;
@@ -365,9 +371,10 @@ textarea:focus { outline: 2px solid var(--yellow); outline-offset: 1px; border-c
   font-weight: 900;
   color: #fff;
 }
-.msg.pickle .avatar { background: var(--mint-strong); }
-.msg.muse .avatar { background: var(--lav-strong); }
-.msg.user .avatar { background: var(--ink); color: var(--yellow); }
+.msg.leo .avatar { background: var(--mint); color: var(--mint-ink); }
+.msg.ohleo .avatar { background: var(--sky); color: var(--sky-ink); }
+.msg.muse .avatar { background: var(--lav); color: var(--lav-ink); }
+.msg.user .avatar { background: var(--yellow); color: var(--yellow-ink); }
 
 .msg-body { min-width: 0; max-width: 78%; display: flex; flex-direction: column; gap: 3px; }
 .msg.user .msg-body { align-items: flex-end; }
@@ -384,8 +391,9 @@ textarea:focus { outline: 2px solid var(--yellow); outline-offset: 1px; border-c
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 .msg.user .bubble { background: var(--yellow); color: var(--yellow-ink); border-bottom-right-radius: 5px; }
-.msg.pickle .bubble { background: var(--mint); color: #0c3b2c; border-bottom-left-radius: 5px; }
-.msg.muse .bubble { background: var(--lav); color: #2b1f5e; border-bottom-left-radius: 5px; }
+.msg.leo .bubble { background: var(--mint); color: var(--mint-ink); border-bottom-left-radius: 5px; }
+.msg.ohleo .bubble { background: var(--sky); color: var(--sky-ink); border-bottom-left-radius: 5px; }
+.msg.muse .bubble { background: var(--lav); color: var(--lav-ink); border-bottom-left-radius: 5px; }
 
 .turn-badge {
   padding: 1px 6px;
@@ -442,7 +450,7 @@ textarea:focus { outline: 2px solid var(--yellow); outline-offset: 1px; border-c
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--mint-strong);
+  background: var(--mint);
   animation: pulse 1.6s infinite;
 }
 @keyframes pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
@@ -458,6 +466,11 @@ textarea:focus { outline: 2px solid var(--yellow); outline-offset: 1px; border-c
 }
 .mode-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .mode-row .segmented { flex: 1 1 auto; }
+
+/* 1회 질문 대상 선택 (레오 / 오레오 / 메타 뮤즈) */
+.target-row { display: flex; align-items: center; gap: 8px; }
+.target-row .field-label { flex: 0 0 auto; }
+.target-row .segmented { flex: 1 1 0; min-width: 0; }
 .pills { display: flex; gap: 4px; }
 .pills button {
   padding: 6px 9px;
